@@ -1,0 +1,7 @@
+[server]
+headless = true
+# 사진 20장 업로드 여유 (MB)
+maxUploadSize = 400
+
+[browser]
+gatherUsageStats = false

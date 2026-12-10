@@ -1,0 +1,7 @@
+.venv/
+__pycache__/
+posts/
+data/
+.streamlit/secrets.toml
+.claude/
+claude_project_*.md
