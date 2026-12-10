@@ -57,6 +57,21 @@ def check(o: dict, result: dict, past_titles: list[str] = ()) -> list[dict]:
     photos = len(o["renum"])
     out.append(_item(photos >= 5, "사진 수", f"{photos}장 (5장 이상 권장)"))
 
+    run, max_run, orphan = 0, 0, 0
+    blocks = result["blocks"]
+    for i, b in enumerate(blocks):
+        run = run + 1 if b["type"] == "photo" else 0
+        max_run = max(max_run, run)
+        nxt = blocks[i + 1]["type"] if i + 1 < len(blocks) else None
+        if b["type"] == "photo" and nxt != "photo" and nxt != "text":  # 사진(묶음) 뒤에 설명 없이 소제목이나 글 끝
+            orphan += 1
+    layout_ok = photos == 0 or (max_run <= 2 and orphan == 0)
+    detail = "사진마다 아래에 설명이 있음" if layout_ok else \
+        f"연달아 붙은 사진 최대 {max_run}장, 설명 없이 끝나는 사진 묶음 {orphan}곳"
+    out.append(_item(layout_ok, "사진 배치", detail,
+                     "사진을 구성에 맞게 글 사이사이로 나눠 배치하고, 모든 사진 바로 아래에 그 사진을 설명하는 1~3문장을 넣어줘. "
+                     "메뉴판 사진 아래에는 메뉴 구성과 가격을 정리해줘. 사진을 2장 넘게 연달아 두지 마."))
+
     long_ = [b for b in result["blocks"] if b["type"] == "text" and len(b["text"]) > 250 and b["text"].count("\n") < 2]
     out.append(_item(not long_, "모바일 가독성", f"줄바꿈 없는 긴 문단 {len(long_)}개" if long_ else "괜찮음",
                      "줄바꿈 없이 긴 문단을 1~2문장마다 줄바꿈해줘."))

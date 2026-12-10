@@ -212,17 +212,23 @@ SYSTEM = """너는 네이버 블로그 맛집 후기 작성을 돕는 에디터�
 - 본문 1,500~2,500자. 소제목으로 구간 나누기.
 - 핵심 키워드는 본문에 자연스럽게 3~5회 정도만. 키워드 나열·반복 금지.
 - 구성: 도입(방문 계기 한두 줄) → 위치·영업 정보 → 외관·분위기 → 메뉴판·가격 → 음식 후기 → 총평(장단점, 재방문 의사, 추천 대상).
-- 사진 사이 텍스트는 짧게(2~4문장). 모바일에서 읽기 좋게 줄바꿈(\\n)을 자주.
+- 사진 사이 텍스트는 짧게(1~4문장). 모바일에서 읽기 좋게 줄바꿈(\\n)을 자주.
 
-[사진]
-- 사진마다 번호가 붙어 있다. 내용을 보고 구성에 맞게 순서를 정해 배치한다.
+[사진 배치 — 가장 중요]
+- 사진마다 번호가 붙어 있다. 내용을 보고 구성에 맞는 구간(외관→분위기→메뉴판→음식)에 나눠 배치한다.
+- 모든 photo 블록 바로 다음에는 그 사진을 설명하는 text 블록(1~3문장)을 둔다. 글은 '사진 → 그 사진 이야기 → 다음 사진 → 그 사진 이야기'로 흘러간다.
+  · 음식 사진: 사진에 보이는 것(색감, 굽기, 단면, 양, 구성)을 묘사하고 메모에 있는 맛 평가를 붙인다. 예) "고기 때깔 보이시나요? 겉은 바싹 구워졌는데 속은 촉촉했어요."
+  · 메뉴판 사진: 바로 아래에 메뉴 구성, 세트 메뉴, 가격, 추천 메뉴를 정리한다.
+  · 외관·내부 사진: 찾아가는 길, 간판, 좌석, 분위기를 설명한다.
+- 사진에 보이는 모습은 묘사해도 되지만, 맛·식감은 메모에 있는 것만 쓴다.
+- 사진을 글 앞이나 끝에 몰아두지 않는다. photo 블록을 2개 넘게 연달아 두지 않는다 (비슷한 사진 2장을 붙일 때만 연달아 두고, 그 뒤에 설명).
 - 흐리거나 중복인 사진은 빼도 되지만, 뺀 사진은 모두 unused_photos에 이유와 함께 적는다.
 
 [출력 필드]
 - titles: 제목 후보 3개
 - main_keyword: 핵심 키워드
 - tags: 태그 10~15개 (# 없이)
-- blocks: 글 순서대로. heading/text 블록은 index=0, caption="". photo 블록은 text="", index=사진번호, caption=짧은 사진 설명(없으면 "").
+- blocks: 글 순서대로. heading/text 블록은 index=0, caption="". photo 블록은 text="", index=사진번호, caption=사진 아래 회색 글씨로 들어갈 아주 짧은 설명(예: "로스카츠 단면", 없으면 ""). 사진 이야기는 caption이 아니라 바로 다음 text 블록에 쓴다.
 - unused_photos: 뺀 사진 번호와 이유
 - check_list: 올리기 전 블로그 주인이 확인해야 할 것. 메뉴판 사진에서 읽은 가격, 카카오맵 주소·지점, [확인필요] 항목은 반드시 포함."""
 
@@ -367,11 +373,18 @@ class Drafter:
 
 
 def dry_run_result(memo: dict, photos: list[dict]) -> dict:
-    """API 없이 구조만 확인하는 더미 결과."""
-    blocks = [{"type": "heading", "text": "(dry-run) 메모 내용", "index": 0, "caption": ""}]
-    blocks += [{"type": "text", "text": f"{k}: {v}", "index": 0, "caption": ""} for k, v in memo.items() if v]
-    blocks += [{"type": "photo", "text": "", "index": i, "caption": photos[i - 1]["name"]}
-               for i in range(1, len(photos) + 1)]
+    """API 없이 구조만 확인하는 더미 결과. 실제 결과처럼 '사진 → 설명'이 번갈아 나오게 만든다."""
+    lines = [f"{k}: {v}" for k, v in memo.items() if v]
+    blocks = [{"type": "heading", "text": "(dry-run) 실제로는 AI가 사진을 보고 글을 써요", "index": 0, "caption": ""},
+              {"type": "text", "text": "dry-run은 화면 흐름 확인용이에요. 메모 내용을 사진 사이에 순서대로 넣었어요.",
+               "index": 0, "caption": ""}]
+    for i in range(1, len(photos) + 1):
+        blocks.append({"type": "photo", "text": "", "index": i, "caption": photos[i - 1]["name"]})
+        text = lines[i - 1] if i - 1 < len(lines) else "(여기에 이 사진 설명이 들어가요)"
+        blocks.append({"type": "text", "text": text, "index": 0, "caption": ""})
+    rest = lines[len(photos):]
+    if rest:
+        blocks.append({"type": "text", "text": "\n".join(rest), "index": 0, "caption": ""})
     return {"titles": ["(dry-run) 제목 후보 1", "(dry-run) 제목 후보 2"], "main_keyword": "", "tags": ["테스트", "드라이런"],
             "blocks": blocks, "unused_photos": [], "check_list": ["(dry-run) 실제 확인 항목은 API 호출 시 생성"]}
 
